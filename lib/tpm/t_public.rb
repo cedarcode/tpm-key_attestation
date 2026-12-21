@@ -29,6 +29,9 @@ module TPM
 
     endian :big
 
+    # BinData 3 resolves nested types through their namespace
+    search_namespace :t_public if dsl_parser.respond_to?(:search_namespace)
+
     uint16 :alg_type
     uint16 :name_alg
 

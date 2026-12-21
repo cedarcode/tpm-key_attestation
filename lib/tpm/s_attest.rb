@@ -14,6 +14,9 @@ module TPM
 
     endian :big
 
+    # BinData 3 resolves nested types through their namespace
+    search_namespace :s_attest if dsl_parser.respond_to?(:search_namespace)
+
     uint32 :magic
     uint16 :attested_type
     sized_buffer :qualified_signer

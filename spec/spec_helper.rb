@@ -104,3 +104,30 @@ def create_root_certificate(key)
 
   certificate
 end
+
+def create_intermediate_certificate(key, issuer_certificate, issuer_key, extended_key_usage: nil)
+  certificate = OpenSSL::X509::Certificate.new
+
+  certificate.version = 2
+  certificate.subject = OpenSSL::X509::Name.new([["CN", "Intermediate-#{rand(1_000_000)}"]])
+  certificate.issuer = issuer_certificate.subject
+  certificate.public_key = key
+  certificate.not_before = Time.now - 1
+  certificate.not_after = Time.now + 60
+
+  extension_factory = OpenSSL::X509::ExtensionFactory.new
+
+  extensions = [
+    extension_factory.create_extension("basicConstraints", "CA:TRUE", true),
+    extension_factory.create_extension("keyUsage", "keyCertSign,cRLSign", true),
+  ]
+
+  if extended_key_usage
+    extensions << extension_factory.create_extension("extendedKeyUsage", extended_key_usage)
+  end
+
+  certificate.extensions = extensions
+  certificate.sign(issuer_key, OpenSSL::Digest.new('SHA256'))
+
+  certificate
+end

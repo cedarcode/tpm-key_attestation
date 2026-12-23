@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [v0.14.3] - 2026-12-23
+
 ### Fixed
 
 - Reject AIK certificates issued through an intermediate CA whose extended key usage doesn't allow issuing them. [#81](https://github.com/cedarcode/tpm-key_attestation/issues/81)
@@ -111,7 +113,8 @@ replacement of `JOSE` format `algorithm` string
 - `TPM::EKCertificate` wrapper
 - `TPM::SAttest` wrapper
 
-[Unreleased]: https://github.com/cedarcode/tpm-key_attestation/compare/v0.14.2...0-14-stable/
+[Unreleased]: https://github.com/cedarcode/tpm-key_attestation/compare/v0.14.3...0-14-stable/
+[v0.14.3]: https://github.com/cedarcode/tpm-key_attestation/compare/v0.14.2...v0.14.3/
 [v0.14.2]: https://github.com/cedarcode/tpm-key_attestation/compare/v0.14.1...v0.14.2/
 [v0.14.1]: https://github.com/cedarcode/tpm-key_attestation/compare/v0.14.0...v0.14.1/
 [v0.14.0]: https://github.com/cedarcode/tpm-key_attestation/compare/v0.13.1...v0.14.0/

@@ -158,6 +158,106 @@ RSpec.describe TPM::KeyAttestation do
       end
     end
 
+    context "when the AIK certificate is issued by an intermediate CA" do
+      let(:certificates) { [certificate.to_der, intermediate_certificate.to_der] }
+      let(:certificate) { create_certificate(attestation_key, intermediate_certificate, intermediate_key) }
+      let(:intermediate_key) { create_rsa_key }
+      let(:intermediate_certificate) do
+        create_intermediate_certificate(
+          intermediate_key,
+          root_certificate,
+          root_key,
+          extended_key_usage: intermediate_extended_key_usage
+        )
+      end
+
+      context "without an extended key usage" do
+        let(:intermediate_extended_key_usage) { nil }
+
+        it "returns true" do
+          expect(key_attestation).to be_valid
+        end
+      end
+
+      context "restricted to the AIK certificate purpose" do
+        let(:intermediate_extended_key_usage) { "2.23.133.8.3" }
+
+        it "returns true" do
+          expect(key_attestation).to be_valid
+        end
+      end
+
+      context "restricted to several purposes, including the AIK certificate one" do
+        # Same extended key usage as the intermediate CAs from Microsoft
+        let(:intermediate_extended_key_usage) { "1.3.6.1.4.1.311.21.36,2.23.133.8.3" }
+
+        it "returns true" do
+          expect(key_attestation).to be_valid
+        end
+      end
+
+      context "allowed for any purpose" do
+        let(:intermediate_extended_key_usage) { "anyExtendedKeyUsage" }
+
+        it "returns true" do
+          expect(key_attestation).to be_valid
+        end
+      end
+
+      context "restricted to an unrelated purpose" do
+        let(:intermediate_extended_key_usage) { "serverAuth" }
+
+        it "returns false" do
+          expect(key_attestation).not_to be_valid
+          expect(key_attestation.key).to be_nil
+        end
+
+        context "and the intermediate CA is in the trusted certificates instead of being sent" do
+          let(:certificates) { [certificate.to_der] }
+          let(:trusted_certificates) do
+            # Certificates that share a serial number are de-duplicated
+            root_certificate.serial = 1
+            root_certificate.sign(root_key, OpenSSL::Digest.new('SHA256'))
+
+            [root_certificate, intermediate_certificate]
+          end
+
+          it "returns false" do
+            expect(key_attestation).not_to be_valid
+          end
+        end
+
+        context "and it issued another intermediate CA that is unrestricted" do
+          let(:certificates) do
+            [certificate.to_der, second_intermediate_certificate.to_der, intermediate_certificate.to_der]
+          end
+          let(:certificate) do
+            create_certificate(attestation_key, second_intermediate_certificate, second_intermediate_key)
+          end
+          let(:second_intermediate_key) { create_rsa_key }
+          let(:second_intermediate_certificate) do
+            create_intermediate_certificate(second_intermediate_key, intermediate_certificate, intermediate_key)
+          end
+
+          it "returns false" do
+            expect(key_attestation).not_to be_valid
+          end
+        end
+      end
+
+      context "and an unrelated restricted CA is sent too" do
+        let(:intermediate_extended_key_usage) { nil }
+        let(:certificates) { [certificate, intermediate_certificate, unrelated_certificate].map(&:to_der) }
+        let(:unrelated_certificate) do
+          create_intermediate_certificate(create_rsa_key, root_certificate, root_key, extended_key_usage: "serverAuth")
+        end
+
+        it "returns true" do
+          expect(key_attestation).to be_valid
+        end
+      end
+    end
+
     context "when RSA PSS algorithm" do
       before do
         unless OpenSSL::PKey::RSA.instance_methods.include?(:verify_pss)

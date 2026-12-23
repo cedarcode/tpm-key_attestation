@@ -11,6 +11,10 @@
 
 - Exclude the development `Gemfile` and `Gemfile.lock` from the packaged gem. ([#75](https://github.com/cedarcode/tpm-key_attestation/pull/75))
 
+### Fixed
+
+- Reject AIK certificates issued through an intermediate CA whose extended key usage doesn't allow issuing them. [#81](https://github.com/cedarcode/tpm-key_attestation/issues/81)
+
 ## [v0.14.2] - 2026-07-24
 
 ### Fixed

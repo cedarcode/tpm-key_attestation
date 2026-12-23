@@ -20,6 +20,9 @@ module TPM
         end
       end
 
+    OID_TCG_KP_AIK_CERTIFICATE = "2.23.133.8.3"
+    OID_ANY_EXTENDED_KEY_USAGE = "2.5.29.37.0"
+
     class Error < StandardError; end
 
     attr_reader(
@@ -83,7 +86,30 @@ module TPM
     def trustworthy?
       x509_certificates = certificates.map { |c| OpenSSL::X509::Certificate.new(c) }
 
-      trust_store.verify(x509_certificates[0], x509_certificates[1..-1])
+      trust_store.verify(x509_certificates[0], x509_certificates[1..-1]) &&
+        intermediate_certificates(trust_store.chain).all? { |certificate| allowed_to_issue_aik?(certificate) }
+    end
+
+    # The verified chain goes from the AIK certificate to the trust anchor, both excluded here
+    def intermediate_certificates(verified_chain)
+      verified_chain[1..-2]
+    end
+
+    # An extended key usage in a CA certificate limits what the CA can issue certificates for.
+    # Store#verify doesn't enforce it here, as OpenSSL has no built-in purpose for AIK certificates.
+    def allowed_to_issue_aik?(ca_certificate)
+      extension = ca_certificate.extensions.detect { |ext| ext.oid == "extendedKeyUsage" }
+      return true unless extension
+
+      oids = extended_key_usage_oids(extension)
+      oids.include?(OID_TCG_KP_AIK_CERTIFICATE) || oids.include?(OID_ANY_EXTENDED_KEY_USAGE)
+    end
+
+    def extended_key_usage_oids(extension)
+      # TODO: use Extension#value_der once we drop support for openssl gem < 2.2
+      extension_value = OpenSSL::ASN1.decode(extension.to_der).value.last.value
+
+      OpenSSL::ASN1.decode(extension_value).value.map(&:oid)
     end
 
     def trust_store
